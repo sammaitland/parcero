@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcero · Speak again</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f3ea;color:#1a3230;font:17px/1.55 system-ui,sans-serif;margin:0}
+main{max-width:760px;margin:auto;padding:32px 20px 60px;overflow-wrap:anywhere}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;
+       border-bottom:1px solid #b8c6bc;padding-bottom:14px;font-size:14px;color:#44605b}
+header strong{font-size:20px;letter-spacing:-.8px;color:#07564c}
+h1,h2{font-family:Georgia,serif;font-weight:400;text-wrap:pretty}
+h1{font-size:clamp(38px,6vw,56px);letter-spacing:-.04em;line-height:1.04;margin:36px 0 12px}
+h2{font-size:clamp(23px,4vw,30px);line-height:1.28;margin:14px 0 22px}
+p{margin:8px 0 16px} main>p{color:#40605a;max-width:58ch}
+article{background:#fffef9;border:1px solid #d1dace;border-radius:16px;margin:23px 0;
+        padding:clamp(18px,4vw,32px)}
+.tag{font:bold 12px system-ui;letter-spacing:1.5px;text-transform:uppercase;color:#137263}
+.buttons{display:flex;gap:10px;flex-wrap:wrap}
+button,summary{font:600 15px system-ui;cursor:pointer;color:#07564c}
+button{padding:11px 16px;border:1px solid #096759;background:transparent;border-radius:24px}
+button:first-child{background:#07564c;color:#fff}
+button[aria-pressed=true]{background:#fde0a3;color:#382b1c;border-color:#805d25}
+button:focus-visible,summary:focus-visible{outline:3px solid #c0782b;outline-offset:3px}
+details{border-top:1px solid #e1e4d9;margin-top:22px;padding-top:18px}
+.reply{font-family:Georgia,serif;font-size:21px;padding-left:15px;border-left:3px solid #b8c9b7;margin-top:22px}
+.fix strong{color:#076459} small{color:#556762}
+.unsure{background:#fbefd2;padding:12px 14px;border-radius:8px;font-size:15px;color:#674619}
+details p:last-child{margin-bottom:0}
+#notice:empty{display:none}
+</style></head>
+<body><main>
+<header><strong>Parcero</strong><span>$session</span></header>
+<h1>Say it another way.</h1>
+<p>Choose up to three exchanges. Answer each prompt aloud before you play your original reply. Then check the feedback and tell the story again with one detail changed.</p>
+$sound
+<p id="notice" role="status"></p>
+$cards
+</main>
+<script>
+const player = document.querySelector("audio");
+const notice = document.querySelector("#notice");
+let active = null;
+let timer = null;
+function stop() {
+    clearInterval(timer);
+    if (player) player.pause();
+    if (active) {
+        active.textContent = active.dataset.label;
+        active.setAttribute("aria-pressed", "false");
+        active = null;
+    }
+}
+if (player) {
+    for (const detail of document.querySelectorAll("details")) {
+        detail.querySelector("summary").addEventListener("click", stop);
+        detail.addEventListener("toggle", () => { if (detail.open) stop(); });
+    }
+    player.addEventListener("timeupdate", () => {
+        if (active && player.currentTime >= Number(active.dataset.end)) stop();
+    });
+    player.addEventListener("ended", stop);
+    for (const btn of document.querySelectorAll("button")) {
+        btn.dataset.label = btn.textContent;
+        btn.addEventListener("click", async () => {
+            const again = active === btn;
+            stop();
+            if (again) return;
+            for (const detail of document.querySelectorAll("details")) detail.open = false;
+            active = btn;
+            btn.textContent = "Stop";
+            btn.setAttribute("aria-pressed", "true");
+            notice.textContent = "";
+            try {
+                player.currentTime = Number(btn.dataset.start);
+                await player.play();
+                if (active === btn) {
+                    timer = setInterval(() => {
+                        if (player.currentTime >= Number(btn.dataset.end)) stop();
+                    }, 30);
+                }
+            } catch {
+                if (active !== btn) return;
+                stop();
+                notice.textContent = "Audio unavailable. Keep session.wav beside this page.";
+            }
+        });
+    }
+}
+</script></body></html>

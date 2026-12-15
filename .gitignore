@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+*.env
+!Parcero-Speak/easy.env
+.venv/
+data/
+*.log
+__pycache__/
+.pytest_cache/
+.DS_Store

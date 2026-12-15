@@ -1,0 +1,6 @@
+# Same set as pyproject.toml, for plain pip.
+pipecat-ai[anthropic,elevenlabs,runner,silero,webrtc]==1.18.0
+python-dotenv>=1.0
+pydantic>=2
+pytest>=8
+pytest-asyncio>=0.24
